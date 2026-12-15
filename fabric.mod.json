@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "${addon_id}",
+  "version": "${version}",
+  "name": "${addon_name}",
+  "description": "${addon_description}",
+  "authors": ["lhamarx"],
+  "environment": "client",
+  "entrypoints": {
+    "blackaddons:addon": [
+      { "value": "${entrypoint}", "adapter": "kotlin" }
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-language-kotlin": ">=${kotlin_loader_version}",
+    "minecraft": "${minecraft_version}",
+    "blackaddons": "*"
+  }
+}

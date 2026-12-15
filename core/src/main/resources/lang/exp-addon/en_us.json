@@ -1,0 +1,14 @@
+{
+  "addon": {
+    "exp-addon": "Exp Addon"
+  },
+  "category": {
+    "experiments": "Auto Experiments"
+  },
+  "feature": {
+    "experiments": {
+      "name": "Auto Experiments",
+      "desc": "Plays Chronomatron and Ultrasequencer at the Experimentation Table and closes once the rewards are in."
+    }
+  }
+}

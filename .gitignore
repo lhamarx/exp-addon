@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+build/
+
+# The wrapper scripts and jar are deliberately not committed - the IDE reads
+# gradle/wrapper/gradle-wrapper.properties and manages the distribution itself,
+# and CI installs Gradle from its image. Same policy as the mod repo.
+gradlew
+gradlew.bat
+**/gradle-wrapper.jar
+bin/
+out/
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Run directory
+run/
+
+# Written by ci/stage-release.sh
+release-jars/
+release.env

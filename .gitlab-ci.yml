@@ -1,0 +1,85 @@
+# CI for this addon. Every branch and merge request has to build; a release is one manual click
+# that ships the jar to the generic package registry and creates a GitLab Release.
+stages: [ verify, release ]
+
+variables:
+  # The same Gradle and JDK the mod builds with. Two versions in two repos is a drift waiting to
+  # happen, so when the mod's image moves, move this one.
+  GRADLE_IMAGE: gradle:9.9.1-jdk25-noble
+  # Inside the project directory on purpose: GitLab can only cache paths under it, and Loom's game and
+  # mapping downloads live in this home. Left at its default every pipeline would re-fetch Minecraft.
+  GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+
+default:
+  image: $GRADLE_IMAGE
+  cache:
+    # One key for every branch: a per-branch key keeps a copy of the same packages for each branch
+    # ever built, and nothing removes a key once its branch is gone.
+    key: gradle
+    paths:
+      - .gradle/caches/modules-2
+      - .gradle/caches/fabric-loom
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+verify:
+  stage: verify
+  interruptible: true
+  script:
+    - gradle build-all --stacktrace
+  artifacts:
+    name: addon-$CI_COMMIT_SHORT_SHA
+    expire_in: 1 week
+    paths:
+      - 26.3/build/libs/*.jar
+      - 26.2/build/libs/*.jar
+    exclude:
+      - "**/*-sources.jar"
+      - "**/*-dev.jar"
+
+release:
+  stage: release
+  needs:
+    - job: verify
+      artifacts: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      # A manual job reached through `rules` defaults to allow_failure: false, and a blocking manual job
+      # parks every pipeline on the default branch in "blocked" instead of green. This is a button.
+      allow_failure: true
+  interruptible: false
+  resource_group: release
+  cache: [ ]
+  script:
+    # The button outlives the artifacts it needs: `verify` keeps its jars for a week, and this job stays
+    # clickable long after - the script stops a late click instead of releasing nothing.
+    - sh ci/stage-release.sh
+    - . ./release.env
+
+    - PACKAGE_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/${ADDON_ID}/${VERSION}"
+    - |
+      links=""
+      for jar in release-jars/*.jar; do
+        name=$(basename "$jar")
+        echo "uploading $name"
+        curl --fail-with-body --silent --show-error \
+          --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+          --upload-file "$jar" "$PACKAGE_URL/$name"
+        echo
+        links="${links}{\"name\":\"${name}\",\"url\":\"${PACKAGE_URL}/${name}\",\"link_type\":\"package\"},"
+      done
+
+    # The tag is created by this call; the assets are links to what was just uploaded, which is what
+    # gives a release downloads that outlive job-artifact expiry.
+    - |
+      curl --fail-with-body --silent --show-error \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+        --header "Content-Type: application/json" \
+        --data "{\"tag_name\":\"v${VERSION}\",\"ref\":\"${CI_COMMIT_SHA}\",\"name\":\"v${VERSION}\",\"assets\":{\"links\":[${links%,}]}}" \
+        "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases"
+      echo
