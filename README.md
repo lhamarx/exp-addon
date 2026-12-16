@@ -11,10 +11,8 @@ Automating experiments breaks Hypixel's rules. Use it at your own risk.
 
 ## Download
 
-- Minecraft 26.2: [exp-addon-26.2-1.0.0.jar](download/exp-addon-26.2-1.0.0.jar)
-- Minecraft 26.3: [exp-addon-26.3-1.0.0.jar](download/exp-addon-26.3-1.0.0.jar)
-
-Open the file and press the download button (the arrow at the top right).
+Get the jar for your Minecraft (26.2 or 26.3) from the
+[latest release](https://github.com/lhamarx/exp-addon/releases/latest).
 
 ## Use
 
