@@ -2,15 +2,9 @@ package dev.expaddon.features.impl.experiments
 
 import java.util.TreeMap
 
-/**
- * Ultrasequencer: while "Remember the pattern!" shows, numbered panes sit on the board; once the timer runs they're
- * hidden and must be clicked from 1 upward. The numbers can come in over several updates, so every tick of the
- * memorize phase adds what it sees.
- */
 internal class Ultrasequencer(host: SolverHost) : Solver(host, Game.ULTRASEQUENCER) {
     private enum class State { WATCH, ANSWER, DONE }
 
-    /** Number -> slot. */
     private val order = TreeMap<Int, Int>()
     private var next = 1
     private var state = State.WATCH
@@ -21,7 +15,6 @@ internal class Ultrasequencer(host: SolverHost) : Solver(host, Game.ULTRASEQUENC
     override fun update(board: Board, now: Long) {
         val status = board.status
         if (status.isNotEmpty() && !Board.isRoundStatus(status)) {
-            // The game is over; a new one in the same window starts clean.
             order.clear()
             newRound()
             return
@@ -74,7 +67,6 @@ internal class Ultrasequencer(host: SolverHost) : Solver(host, Game.ULTRASEQUENC
         skipped = false
     }
 
-    /** Adds the numbers on the board; stops as soon as one shows past the target, before memorizing it. */
     private fun read(board: Board) {
         for (slot in BOARD) {
             val name = board.name(slot)
@@ -85,7 +77,6 @@ internal class Ultrasequencer(host: SolverHost) : Solver(host, Game.ULTRASEQUENC
     }
 
     private companion object {
-        /** Rows 2-5 of the chest hold the panes. */
         val BOARD = 9..44
     }
 }

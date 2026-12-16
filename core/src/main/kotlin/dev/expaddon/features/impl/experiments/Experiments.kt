@@ -10,20 +10,13 @@ import org.blackaddons.api.event.world.InventoryEvent
 import org.blackaddons.api.feature.Feature
 import kotlin.random.Random
 
-/**
- * Plays Chronomatron and Ultrasequencer at the Experimentation Table. Each game window gets a fresh solver that reads
- * the board every tick and clicks through [Platform.container] with a random delay. The stake you click in a game's
- * "Stakes" menu says how many rounds give the most Superpairs clicks, and the game is closed once they're in.
- */
 object Experiments : Feature(
     description = "Plays Chronomatron and Ultrasequencer at the Experimentation Table and closes once the rewards are in.",
     name = "Auto Experiments",
 ) {
-
     private val hotkey by keybind("Hotkey")
         .withDescription("Turns Auto Experiments on and off outside menus. Empty until you pick a key.")
 
-    // toggleKey wants a hold setting; this feature only ever toggles, so this one stays hidden and off.
     private val hotkeyHold by boolean("Hotkey Hold", default = false)
         .showIf { false }
 
@@ -91,7 +84,6 @@ object Experiments : Feature(
 
     private const val PREFIX = "§d[Auto Experiments]§r "
 
-    /** A game window found this soon after it opened starts from round 1; later, the solver joins mid-game. */
     private const val FRESH_WINDOW_MS = 1500L
 
     private const val MAX_XP_CHRONOMATRON = 15
@@ -104,10 +96,8 @@ object Experiments : Feature(
     private var openedAt = 0L
     private var nextClickAt = 0L
 
-    /** True while our own click goes out, so it isn't blocked as a manual one. */
     private var clicking = false
 
-    /** Rounds that give the most Superpairs clicks, per game, from the stake clicked last. */
     private val stakes = HashMap<Game, Int>()
 
     private val host = object : SolverHost {
@@ -192,7 +182,6 @@ object Experiments : Feature(
         if (clicking) return
         val title = Platform.container.title() ?: return
 
-        // A stake: its lore names the rounds that give the most Superpairs clicks.
         Game.ofStakeMenu(title)?.let { game ->
             readStake(game, event.slotId)
             return
@@ -214,7 +203,6 @@ object Experiments : Feature(
         stakes[game] = rounds
     }
 
-    /** Past this many rounds (Chronomatron) or this long a sequence (Ultrasequencer), the game is closed. */
     private fun target(game: Game): Int {
         if (maxXp.value) return if (game == Game.CHRONOMATRON) MAX_XP_CHRONOMATRON else MAX_XP_ULTRASEQUENCER
         val stake = stakes[game].takeIf { stopAtMaxClicks.value }
@@ -222,7 +210,7 @@ object Experiments : Feature(
             Game.CHRONOMATRON -> stake ?: (chronomatronRounds.value - serums.value).toInt()
             Game.ULTRASEQUENCER -> stake ?: (ultrasequencerRounds.value - serums.value).toInt()
         }
-        // Chronomatron closes once [rounds] were answered; Ultrasequencer once a longer sequence shows.
+
         return if (game == Game.CHRONOMATRON) rounds - 1 else rounds
     }
 
